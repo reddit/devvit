@@ -9,6 +9,11 @@ import {
 } from '@devvit/protos/types/devvit/dev_portal/app_version/info/app_version_info.js';
 // eslint-disable-next-line no-restricted-imports
 import type { Bundle } from '@devvit/protos/types/devvit/plugin/buildpack/buildpack_common.js';
+import {
+  bundleCodePartSizes,
+  bundleTooLargeMessage,
+  MAX_LINKED_BUNDLE_SIZE_BYTES,
+} from '@devvit/shared-types/BundleSize.js';
 import { PRODUCTS_JSON_FILE } from '@devvit/shared-types/constants.js';
 import { StringUtil } from '@devvit/shared-types/StringUtil.js';
 import type { DevvitVersion } from '@devvit/shared-types/Version.js';
@@ -44,6 +49,8 @@ export class AppVersionUploader {
     bundles: Bundle[],
     preventSubredditCreation: boolean = false
   ): Promise<AppVersionInfo> {
+    bundles.forEach((bundle) => this.#assertBundleCodeWithinSizeLimit(bundle));
+
     const about = await this.#getReadmeContent();
 
     // Sync and upload assets
@@ -158,6 +165,18 @@ Please refer to https://developers.reddit.com/docs/capabilities/payments for mor
       }
 
       return handleTwirpError(error, (message: string) => this.#cmd.error(message));
+    }
+  }
+
+  /**
+   * Fails fast, before syncing assets or contacting the server, when the bundle's code alone is
+   * over the size limit. Code is a lower bound on the linked bundle size; the server measures the
+   * linked bundle exactly and rejects borderline bundles with the same message.
+   */
+  #assertBundleCodeWithinSizeLimit(bundle: Bundle): void {
+    const codeBytes = bundleCodePartSizes(bundle).reduce((sum, part) => sum + part.bytes, 0);
+    if (codeBytes > MAX_LINKED_BUNDLE_SIZE_BYTES) {
+      this.#cmd.error(bundleTooLargeMessage(codeBytes, bundle));
     }
   }
 
