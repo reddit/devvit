@@ -71,6 +71,7 @@
     "@slack/webhook/axios": "^1.20.0",
     "chalk": "4.1.2",
     "dompurify": "^3.4.16",
+    "follow-redirects": "^1.16.3",
     "http-cache-semantics": "^4.3.0",
     "nan": "2.20.0",
     "protobufjs": "7.6.5",
