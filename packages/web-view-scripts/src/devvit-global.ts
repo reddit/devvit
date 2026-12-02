@@ -80,7 +80,7 @@ export const initDevvitGlobal = (
       ? { clientNavigationEntrypoint: bridge.analytics.clientNavigationEntrypoint }
       : undefined,
     appPermissionState,
-    token: (bridge.signedRequestContext || bridge.webbitToken) as WebbitToken,
+    token: bridge.signedRequestContext as WebbitToken,
     webViewMode: bridge?.viewMode,
     startTime: bridge?.startTime ?? undefined,
     refreshToken: requestTokenRefresh,

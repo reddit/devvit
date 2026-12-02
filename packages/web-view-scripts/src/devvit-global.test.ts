@@ -626,26 +626,6 @@ describe('initContext()', () => {
     expect(devvit.token).toBe(signedRequestContext);
   });
 
-  test('token falls back to webbitToken', () => {
-    const bridge: BridgeContext = {
-      devvitDebug: '',
-      client: Client.SHREDDIT,
-      webViewContext: {
-        subredditId: 't5_123',
-        subredditName: 'subredditName',
-        appName: 'test-app-123',
-        appVersion: '1.0.0',
-        postId: 't3_123',
-        userId: 't2_123',
-      },
-      webbitToken: 'webbitToken',
-    };
-
-    initDevvitGlobal({ currentScript: null }, { hash: '' }, { name: JSON.stringify(bridge) });
-
-    expect(devvit.token).toBe('webbitToken');
-  });
-
   test('appPermissionState is suppressed on old Android versions', () => {
     // test with newer Android version (2026)
     initDevvitGlobal(
