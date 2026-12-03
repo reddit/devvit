@@ -31,11 +31,21 @@ describe('getFormValues', () => {
     expect(getFormValues(results)).toEqual(expected);
   });
 
+  it('preserves submitted strings when protobuf JSON omits the field type', () => {
+    // Protobuf JSON can omit STRING because it is the default enum value.
+    const results: Record<string, FormFieldValue> = JSON.parse(`{
+      "text": { "stringValue": "value" },
+      "emptyText": { "stringValue": "" },
+      "missingValue": {}
+    }`);
+
+    expect(getFormValues(results)).toStrictEqual({ text: 'value', emptyText: '' });
+  });
+
   it('should filter out fields with undefined flattened values', () => {
     const results: { [key: string]: FormFieldValue } = {
       field1: { fieldType: FormFieldType.STRING, stringValue: 'value1' },
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      field_unknown: { fieldType: 99 as any },
+      field_unknown: { fieldType: 99 as FormFieldType, stringValue: 'ignored' },
     };
 
     const expected: FormValues<JsonObject> = {

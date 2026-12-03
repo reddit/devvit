@@ -266,10 +266,7 @@ export const expectedShowFormMessage = (form: Readonly<Form>): Effect => ({
             ...baseField,
             fieldType: 2,
             required: 'required' in field ? field.required : undefined,
-            defaultValue: {
-              fieldType: 2,
-              numberValue: undefined,
-            },
+            defaultValue: undefined,
             fieldConfig: {
               numberConfig: {},
             },

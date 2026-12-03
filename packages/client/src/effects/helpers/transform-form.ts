@@ -92,10 +92,13 @@ function transformParagraphField(field: ParagraphField): FormFieldProto {
 
 function transformNumberField(field: NumberField): FormFieldProto {
   return {
-    defaultValue: {
-      fieldType: FormFieldType.NUMBER,
-      numberValue: field.defaultValue,
-    },
+    defaultValue:
+      field.defaultValue === undefined
+        ? undefined
+        : {
+            fieldType: FormFieldType.NUMBER,
+            numberValue: field.defaultValue,
+          },
     disabled: field.disabled,
     fieldConfig: {
       numberConfig: {},

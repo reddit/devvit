@@ -5,7 +5,7 @@ import { type FormValues, type JsonObject } from '@devvit/shared';
 function flattenFormFieldValue(
   value: FormFieldValue
 ): undefined | string | string[] | number | boolean {
-  switch (value.fieldType) {
+  switch (value.fieldType ?? FormFieldType.STRING) {
     case FormFieldType.STRING:
       return value.stringValue;
     case FormFieldType.IMAGE:

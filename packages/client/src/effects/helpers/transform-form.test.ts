@@ -103,12 +103,12 @@ describe('transformFormFields', () => {
     expect(transformFormFields([field])).toEqual([expected]);
   });
 
-  it('should transform number field', () => {
+  it.each([10, 0])('should transform number field with default %s', (defaultValue) => {
     const field: NumberField = {
       type: 'number',
       name: 'testNumber',
       label: 'Test Number',
-      defaultValue: 10,
+      defaultValue,
       helpText: 'Enter a number',
       required: false,
       disabled: true,
@@ -116,7 +116,7 @@ describe('transformFormFields', () => {
     const expected: FormFieldProto = {
       defaultValue: {
         fieldType: FormFieldType.NUMBER,
-        numberValue: 10,
+        numberValue: defaultValue,
       },
       disabled: true,
       fieldConfig: {
@@ -257,7 +257,7 @@ describe('transformFormFields', () => {
       fieldType: FormFieldType.NUMBER,
       label: 'Grouped Number',
       // Defaults for optional fields
-      defaultValue: { fieldType: FormFieldType.NUMBER, numberValue: undefined },
+      defaultValue: undefined,
       disabled: undefined,
       fieldConfig: { numberConfig: {} },
       helpText: undefined,
