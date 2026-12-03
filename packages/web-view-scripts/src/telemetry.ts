@@ -9,6 +9,8 @@ import { onFCP, onLCP, onTTFB } from 'web-vitals';
 
 import { requireTrustedEvents } from './experiments.js';
 
+const httpProtocol = getNavigationTiming()?.nextHopProtocol || undefined;
+
 /**
  * `initTelemetry()` is added to all Devvit apps which use web views.
  *
@@ -71,7 +73,13 @@ function buildTimeOriginMetric(spanName: string, offset: number): WebViewTelemet
 function emitMetrics(metrics: WebViewTelemetryMetric[]): void {
   emitEffect({
     type: EffectType.EFFECT_TELEMETRY,
-    telemetry: { metrics: { metrics: roundProps(metrics) } },
+    telemetry: {
+      metrics: {
+        metrics: roundProps(
+          metrics.map((metric) => (httpProtocol ? { ...metric, httpProtocol } : metric))
+        ),
+      },
+    },
   });
 }
 

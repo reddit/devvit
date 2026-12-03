@@ -35,6 +35,7 @@ type TelemetryMetricForTest = {
   spanName: string;
   timeStart?: number;
   timeEnd?: number;
+  httpProtocol?: string;
 };
 type MetricsMessage = { telemetry?: { metrics?: { metrics?: TelemetryMetricForTest[] } } };
 
@@ -541,6 +542,32 @@ describe('performance monitoring', () => {
       'web_view_load',
     ]);
   });
+
+  it.each(['h2', 'h3', 'http/1.1', '', undefined])(
+    'attaches the document protocol %s to immediate and batched metrics',
+    async (nextHopProtocol) => {
+      setNavigationTiming(nextHopProtocol === undefined ? {} : { nextHopProtocol });
+      vi.resetModules();
+      const { initTelemetry } = await import('./telemetry.js');
+      addEventListenerMock.mockClear();
+      initTelemetry();
+      triggerTtfb(navigationTiming);
+      triggerFcp(createPaintEntry());
+      triggerWindowEvent('load');
+
+      const metrics = getAllMetrics();
+      expect(metrics).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ spanName: 'web_view_time_to_first_byte' }),
+          expect.objectContaining({ spanName: 'web_view_first_contentful_paint' }),
+          expect.objectContaining({ spanName: 'web_view_load' }),
+        ])
+      );
+      for (const metric of metrics) {
+        expect(metric.httpProtocol).toBe(nextHopProtocol || undefined);
+      }
+    }
+  );
 
   it('captures the FCP reported by web-vitals and uses its entry for render duration', () => {
     const paintEntry = createPaintEntry(300);
