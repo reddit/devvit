@@ -63,4 +63,4 @@ Repeat steps 3-4 or make a hard link like ` ln ../../../../work/reddit/src/devvi
 2. Reload a production web view and trigger an uncaught exception or an unhandled promise rejection. The first runtime error per page load loads the reporter, and Sentry then samples whether to send it. Later errors are ignored, including when the first error is sampled out or the reporter fails to load or send.
 3. Override the resulting `errors.v1.min.js` request with the matching file under `packages/web-view-scripts/dist/scripts`, reload, and trigger the error again.
 4. Verify that a POST to `https://error-tracking.reddit.com/devvit/api/devvit-app/envelope/` succeeds without CSP or CORS violations. Error Tracking is not supported in Snoodev.
-5. Restore `sampleRate` to `500` (a 1-in-500 sampling rate) before committing.
+5. Restore `sampleRate` to `100` (a 1-in-100 sampling rate) before committing.

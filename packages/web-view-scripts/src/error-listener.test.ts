@@ -153,13 +153,13 @@ it('honors Sentry event processors that filter reports before beforeSend', async
 
 it.each([
   { random: 0, sampled: true },
-  { random: 0.00199999, sampled: true },
-  { random: 0.002, sampled: true },
-  { random: 0.00200001, sampled: false },
+  { random: 0.00999999, sampled: true },
+  { random: 0.01, sampled: true },
+  { random: 0.01000001, sampled: false },
   { random: 0.1, sampled: false },
   { random: 0.99, sampled: false },
 ])(
-  'uses Sentry sampling for the first runtime error when Math.random returns $random',
+  'uses 1-in-100 Sentry sampling for the first runtime error when Math.random returns $random',
   async ({ random, sampled }) => {
     const target = new EventTarget();
     const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(random);
