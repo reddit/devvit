@@ -1,11 +1,12 @@
 #!/bin/bash
 set -euo pipefail
 
-# This should only run from Drone CI with a couple of ENV vars set - if they're not, this is probably a mistake, and we should exit
+# Runs from Drone CI with SPECIALTY_CI_RUN and PUBLIC_BRANCH_NAME set. Other manual builds of main, such as
+# release preparation, also start this pipeline; they don't set SPECIALTY_CI_RUN, so skip with exit code 78.
 
-if [ -z "$SPECIALTY_CI_RUN" ]; then
-  echo "SPECIALTY_CI_RUN is not set, exiting"
-  exit 1
+if [ -z "${SPECIALTY_CI_RUN:-}" ]; then
+  echo "SPECIALTY_CI_RUN is not set, skipping"
+  exit 78
 fi
 
 if [ -z "$PUBLIC_BRANCH_NAME" ]; then
