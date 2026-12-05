@@ -556,6 +556,38 @@ describe('updateBundleServer()', () => {
 
     expect(bundle?.server).toBe(undefined);
   });
+
+  test('resolves relative sourceMappingURL against server.dir', async () => {
+    const tempDir = await mkdtemp(path.join(tmpdir(), 'devvit-server-map-'));
+    try {
+      const serverDir = path.join(tempDir, 'dist', 'server');
+      await mkdir(serverDir, { recursive: true });
+      const expectedMap = JSON.stringify({ version: 3, sources: ['index.ts'], mappings: 'AAAA' });
+      await writeFile(
+        path.join(serverDir, 'index.cjs'),
+        "console.log('ok');\n//# sourceMappingURL=index.cjs.map\n"
+      );
+      await writeFile(path.join(serverDir, 'index.cjs.map'), expectedMap);
+
+      const bundle: Bundle = {
+        assetIds: {},
+        buildInfo: {
+          targetRuntime: TargetRuntime.UNIVERSAL,
+          dependencies: {},
+        },
+        code: '',
+        webviewAssetIds: {},
+      };
+      updateBundleServer([bundle], tempDir, {
+        dir: 'dist/server',
+        entry: 'index.cjs',
+      });
+
+      expect(bundle.server?.sourceMap).toBe(expectedMap);
+    } finally {
+      await rm(tempDir, { recursive: true, force: true });
+    }
+  });
 });
 
 describe('updateBundleVersion()', () => {
