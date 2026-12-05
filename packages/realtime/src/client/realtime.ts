@@ -131,13 +131,11 @@ export class Connection {
     }
 
     const { status, event } = data.realtimeEvent;
+    const channel = event?.channel;
 
-    if (!event?.channel.endsWith(this.opts.channel)) {
+    if (!channel || (channel !== this.opts.channel && !channel.endsWith(`:${this.opts.channel}`))) {
       return;
     }
-
-    // Normalize the channel name (remove namespacing)
-    event.channel = this.opts.channel;
 
     if (status === RealtimeSubscriptionStatus.REALTIME_SUBSCRIBED) {
       this.connected = true;
