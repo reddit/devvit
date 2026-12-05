@@ -73,7 +73,7 @@ export class NodeFSAuthenticationPlugin {
   async Logout(): Promise<void> {
     const tokenInfo = await this.authTokenStore.readFSToken();
     if (tokenInfo) {
-      await this.#revokeToken(tokenInfo.token);
+      await this.#revokeToken(tokenInfo.token, tokenInfo.copyPaste);
     }
     await this.authTokenStore.clearToken();
   }
@@ -103,7 +103,7 @@ export class NodeFSAuthenticationPlugin {
       },
     ]);
     const token = await this.fetchAccessToken(code, true);
-    await this.authTokenStore.writeFSToken(token);
+    await this.authTokenStore.writeFSToken(token, true);
     return token;
   }
 
