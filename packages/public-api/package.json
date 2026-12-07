@@ -1,6 +1,6 @@
 {
   "name": "@devvit/public-api",
-  "version": "0.15.6",
+  "version": "0.15.7",
   "license": "BSD-3-Clause",
   "repository": {
     "type": "git",
@@ -30,19 +30,19 @@
   },
   "types": "./dist/index.d.ts",
   "dependencies": {
-    "@devvit/cache": "0.15.6",
-    "@devvit/media": "0.15.6",
-    "@devvit/protos": "0.15.6",
-    "@devvit/reddit": "0.15.6",
-    "@devvit/redis": "0.15.6",
-    "@devvit/scheduler": "0.15.6",
-    "@devvit/server": "0.15.6",
-    "@devvit/settings": "0.15.6",
-    "@devvit/shared": "0.15.6",
-    "@devvit/shared-types": "0.15.6"
+    "@devvit/cache": "0.15.7",
+    "@devvit/media": "0.15.7",
+    "@devvit/protos": "0.15.7",
+    "@devvit/reddit": "0.15.7",
+    "@devvit/redis": "0.15.7",
+    "@devvit/scheduler": "0.15.7",
+    "@devvit/server": "0.15.7",
+    "@devvit/settings": "0.15.7",
+    "@devvit/shared": "0.15.7",
+    "@devvit/shared-types": "0.15.7"
   },
   "devDependencies": {
-    "@devvit/tsconfig": "0.15.6",
+    "@devvit/tsconfig": "0.15.7",
     "@types/node": "24.13.3",
     "@typescript/native": "npm:typescript@7.0.2",
     "eslint": "9.11.1",
