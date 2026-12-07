@@ -51,7 +51,7 @@
   },
   "filesize": {
     "dist/client.min.js": {
-      "gzip": "5 KB",
+      "gzip": "5.1 KB",
       "none": "15 KB"
     }
   }

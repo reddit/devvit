@@ -13,6 +13,8 @@ import type { WebViewOptions } from './web-view-options.js';
 /** Options for navigating to a URL or Reddit object. */
 export type NavigateToOptions = WebViewOptions & {
   presentation?: 'expanded';
+  path?: string;
+  userData?: string;
 };
 
 /**
@@ -52,8 +54,25 @@ export function navigateToPost(postId: T3, options?: NavigateToOptions): void {
     devvitShare.presentation = 1 satisfies ShareParam_Presentation.EXPANDED;
   }
 
-  if (devvitShare.title !== undefined || devvitShare.presentation !== undefined) {
-    normalizedUrl.searchParams.set('devvitshare', JSON.stringify(devvitShare));
+  if (options?.path !== undefined) {
+    devvitShare.path = options.path;
+  }
+
+  if (options?.userData !== undefined) {
+    devvitShare.userData = options.userData;
+  }
+
+  if (
+    devvitShare.title !== undefined ||
+    devvitShare.presentation !== undefined ||
+    devvitShare.path !== undefined ||
+    devvitShare.userData !== undefined
+  ) {
+    const searchParams = new URLSearchParams({
+      devvitshare: JSON.stringify(devvitShare),
+    });
+    // iOS decodes percent escapes without converting form-encoded spaces.
+    normalizedUrl.search = searchParams.toString().replaceAll('+', '%20');
   }
 
   emitNavigationEffect(normalizedUrl.toString());

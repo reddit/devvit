@@ -86,11 +86,11 @@ describe('navigateToPost', () => {
   });
 
   it('should encode the title in the navigation URL', () => {
-    navigateToPost('t3_123', { title: 'Play & win!' });
+    navigateToPost('t3_123', { title: 'Play + win!' });
 
     expect(emitEffect).toHaveBeenCalledWith({
       navigateToUrl: {
-        url: 'https://reddit.com/r/_/comments/123?devvitshare=%7B%22title%22%3A%22Play+%26+win%21%22%7D',
+        url: 'https://reddit.com/r/_/comments/123?devvitshare=%7B%22title%22%3A%22Play%20%2B%20win%21%22%7D',
       },
       type: 5 satisfies EffectType.EFFECT_NAVIGATE_TO_URL,
     });
@@ -115,7 +115,28 @@ describe('navigateToPost', () => {
 
     expect(emitEffect).toHaveBeenCalledWith({
       navigateToUrl: {
-        url: 'https://reddit.com/r/_/comments/123?devvitshare=%7B%22title%22%3A%22Play+%26+win%21%22%2C%22presentation%22%3A1%7D',
+        url: 'https://reddit.com/r/_/comments/123?devvitshare=%7B%22title%22%3A%22Play%20%26%20win%21%22%2C%22presentation%22%3A1%7D',
+      },
+      type: 5 satisfies EffectType.EFFECT_NAVIGATE_TO_URL,
+    });
+  });
+
+  it('should encode the path and userData in the navigation URL', () => {
+    const userData = {
+      subredditId: 't2_234fers',
+      subredditName: 'r/f1',
+    };
+
+    navigateToPost('t3_123abc', {
+      title: 'Some Title',
+      presentation: 'expanded',
+      userData: JSON.stringify(userData),
+      path: 'green.html',
+    });
+
+    expect(emitEffect).toHaveBeenCalledWith({
+      navigateToUrl: {
+        url: 'https://reddit.com/r/_/comments/123abc?devvitshare=%7B%22title%22%3A%22Some%20Title%22%2C%22presentation%22%3A1%2C%22path%22%3A%22green.html%22%2C%22userData%22%3A%22%7B%5C%22subredditId%5C%22%3A%5C%22t2_234fers%5C%22%2C%5C%22subredditName%5C%22%3A%5C%22r%2Ff1%5C%22%7D%22%7D',
       },
       type: 5 satisfies EffectType.EFFECT_NAVIGATE_TO_URL,
     });
