@@ -34,7 +34,14 @@ it('uses Sentry fetch selection to report one sampled error per view and convert
   const target = new EventTarget();
   vi.stubGlobal('addEventListener', target.addEventListener.bind(target));
   vi.stubGlobal('fetch', browserFetch);
-  vi.stubGlobal('devvit', { context: { appSlug: 'error-tester', appVersion: '1.2.3' } });
+  vi.stubGlobal('devvit', {
+    context: {
+      appSlug: 'error-tester',
+      appVersion: '1.2.3',
+      subredditId: 't5_test',
+      subredditName: 'test-subreddit',
+    },
+  });
   vi.spyOn(getGlobalScope(), 'getScopeData').mockReturnValue({
     ...getGlobalScope().getScopeData(),
     user: { id: 'app-user-id' },
@@ -105,6 +112,8 @@ it('uses Sentry fetch selection to report one sampled error per view and convert
     tags: {
       'devvit.app_slug': 'error-tester',
       'devvit.app_version': '1.2.3',
+      'devvit.subreddit_id': 't5_test',
+      'devvit.subreddit_name': 'test-subreddit',
       'devvit.surface': 'webview',
     },
     exception: {
@@ -135,6 +144,47 @@ it('uses Sentry fetch selection to report one sampled error per view and convert
   });
   expect(browserFetch.mock.calls[2]?.[1]?.body).not.toContain('arbitrary payload');
   expect(bootstrapFetch).not.toHaveBeenCalled();
+});
+
+it.each([
+  {
+    scenario: 'both subreddit fields',
+    context: { subredditId: 't5_test', subredditName: 'test-subreddit' },
+    tags: { 'devvit.subreddit_id': 't5_test', 'devvit.subreddit_name': 'test-subreddit' },
+  },
+  {
+    scenario: 'only the subreddit ID',
+    context: { subredditId: 't5_test' },
+    tags: { 'devvit.subreddit_id': 't5_test' },
+  },
+  {
+    scenario: 'only the subreddit name',
+    context: { subredditName: 'test-subreddit' },
+    tags: { 'devvit.subreddit_name': 'test-subreddit' },
+  },
+  { scenario: 'no subreddit context', context: {}, tags: {} },
+  {
+    scenario: 'empty subreddit fields',
+    context: { subredditId: '', subredditName: '' },
+    tags: {},
+  },
+  { scenario: 'no Devvit global', context: undefined, tags: {} },
+])('reports errors and rejections with $scenario', async ({ context, tags }) => {
+  vi.stubGlobal('devvit', context ? { context } : undefined);
+
+  const reporter = new ErrorReporter();
+  reporter.report(new ErrorEvent('error', { error: new Error('Runtime failure') }));
+  reporter.report(
+    Object.assign(new Event('unhandledrejection'), {
+      reason: new Error('Rejected promise'),
+    }) as PromiseRejectionEvent
+  );
+
+  await vi.waitFor(() => expect(browserFetch).toHaveBeenCalledTimes(2));
+  for (const [, request] of browserFetch.mock.calls) {
+    const event: SentryEvent = JSON.parse(String(request?.body).split('\n')[2]!);
+    expect(event.tags).toEqual({ 'devvit.surface': 'webview', ...tags });
+  }
 });
 
 it('honors Sentry event processors that filter reports before beforeSend', async () => {

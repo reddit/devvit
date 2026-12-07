@@ -37,7 +37,7 @@ client.init();
 
 export class ErrorReporter {
   report(event: ErrorEvent | PromiseRejectionEvent): void {
-    const { appSlug, appVersion } = globalThis.devvit?.context ?? {};
+    const { appSlug, appVersion, subredditId, subredditName } = globalThis.devvit?.context ?? {};
 
     scope.captureEvent({
       timestamp: (performance.timeOrigin + event.timeStamp) / 1000,
@@ -47,6 +47,8 @@ export class ErrorReporter {
       tags: {
         ...(appSlug ? { 'devvit.app_slug': appSlug } : {}),
         ...(appVersion ? { 'devvit.app_version': appVersion } : {}),
+        ...(subredditId ? { 'devvit.subreddit_id': subredditId } : {}),
+        ...(subredditName ? { 'devvit.subreddit_name': subredditName } : {}),
         'devvit.surface': 'webview',
       },
       exception: { values: [toException(event)] },
@@ -92,6 +94,8 @@ function sanitizeEvent(event: SentryErrorEvent, hint: EventHint): SentryErrorEve
   hint.attachments = [];
   const appSlug = event.tags?.['devvit.app_slug'];
   const appVersion = event.tags?.['devvit.app_version'];
+  const subredditId = event.tags?.['devvit.subreddit_id'];
+  const subredditName = event.tags?.['devvit.subreddit_name'];
   return {
     type: undefined,
     ...(event.event_id !== undefined ? { event_id: event.event_id } : {}),
@@ -105,6 +109,8 @@ function sanitizeEvent(event: SentryErrorEvent, hint: EventHint): SentryErrorEve
     tags: {
       ...(typeof appSlug === 'string' ? { 'devvit.app_slug': appSlug } : {}),
       ...(typeof appVersion === 'string' ? { 'devvit.app_version': appVersion } : {}),
+      ...(typeof subredditId === 'string' ? { 'devvit.subreddit_id': subredditId } : {}),
+      ...(typeof subredditName === 'string' ? { 'devvit.subreddit_name': subredditName } : {}),
       'devvit.surface': 'webview',
     },
     ...(event.exception !== undefined ? { exception: event.exception } : {}),
