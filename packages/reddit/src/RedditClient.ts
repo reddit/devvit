@@ -418,6 +418,16 @@ export class RedditClient {
    * });
    * ```
    *
+   * @example Link post with an optional Markdown body.
+   * ```ts
+   * const post = await reddit.submitPost({
+   *   subredditName: 'devvit',
+   *   title: 'Hello World',
+   *   url: 'https://developers.reddit.com',
+   *   text: 'Some **Markdown** describing the link.',
+   * });
+   * ```
+   *
    * @see {@link RedditClient.submitCustomPost()|submitCustomPost()}
    * @see {@link RedditClient.crosspost()|crosspost()}
    */

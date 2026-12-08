@@ -231,6 +231,10 @@ export type SetCustomPostTextFallbackOptions = CustomPostTextFallbackOptions & {
   runAs?: 'USER' | 'APP';
 };
 
+/**
+ * Options for a link post. A link post may optionally include a body as
+ * Markdown `text` or `richtext`, but not both.
+ */
 export type SubmitLinkOptions = CommonSubmitPostOptions & {
   url: string;
   /**
@@ -239,7 +243,10 @@ export type SubmitLinkOptions = CommonSubmitPostOptions & {
    * use it.
    */
   resubmit?: boolean;
-};
+} & (
+    | { /** The post body in Markdown. */ text?: string; richtext?: never }
+    | { /** The post body as rich text. */ richtext?: object | RichTextBuilder; text?: never }
+  );
 
 export type SubmitMediaOptions = CommonSubmitPostOptions & {
   kind: 'image' | 'video' | 'videogif';
@@ -315,8 +322,8 @@ export type SubredditOptions = {
 
 /** Link, self, or media post options exclusively. */
 export type SubmitPostOptions =
-  | (SubmitLinkOptions & { richtext?: never; text?: never; kind?: never })
-  | (SubmitSelfPostOptions & { kind?: never; url?: never })
+  | (SubmitLinkOptions & { kind?: never })
+  | (SubmitSelfPostOptions & { kind?: never; url?: never; resubmit?: never })
   | (SubmitMediaOptions & { richtext?: never; text?: never; url?: never });
 
 /** Options for creating a crosspost. */

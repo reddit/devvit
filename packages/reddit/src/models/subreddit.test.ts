@@ -9,6 +9,8 @@ test('typing is intuitive', () => {
   // SubmitLinkOptions
   sub.submitPost({ title: 'title', url: 'url' });
   sub.submitPost({ title: 'title', url: 'url', nsfw: true });
+  sub.submitPost({ title: 'title', url: 'url', text: 'text' });
+  sub.submitPost({ title: 'title', url: 'url', richtext: {} });
 
   // SubmitSelfPostOptions
   sub.submitPost({ title: 'title', text: 'text' });
@@ -23,6 +25,10 @@ test('typing is intuitive', () => {
   sub.submitPost({ title: 'title', videoPosterUrl: 'videoPosterUrl', text: 'text' });
   // @ts-expect-error: can't mix SubmitLinkOptions and SubmitSelfPostOptions.
   sub.submitPost({ title: 'title', resubmit: true, text: 'text' });
+  // @ts-expect-error: can't mix SubmitLinkOptions and SubmitMediaOptions.
+  sub.submitPost({ title: 'title', url: 'url', kind: 'image' });
+  // @ts-expect-error: link post body can't be both text and richtext.
+  sub.submitPost({ title: 'title', url: 'url', text: 'text', richtext: {} });
 });
 
 test('subreddit listing data can be used to populate Subreddit constructor', () => {

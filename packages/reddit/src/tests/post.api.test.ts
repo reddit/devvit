@@ -439,6 +439,33 @@ describe('Post API', () => {
         });
       });
 
+      test('submitPost(): link post forwards an optional text body', async () => {
+        const mockedPost = new Post({ ...defaultPostData });
+        const spyPlugin = redditApiPlugins.LinksAndComments.Submit;
+        spyPlugin.mockResolvedValueOnce({
+          json: { data: { id: 'post' }, errors: [] },
+        });
+        vi.spyOn(Post, 'getById').mockResolvedValueOnce(mockedPost);
+
+        await runWithTestContext(async () => {
+          await reddit.submitPost({
+            title: mockedPost.title,
+            subredditName: mockedPost.subredditName,
+            url: 'https://www.reddit.com',
+            text: 'text',
+          });
+
+          expect(spyPlugin).toHaveBeenCalledWith(
+            expect.objectContaining({
+              kind: 'link',
+              url: 'https://www.reddit.com',
+              text: 'text',
+            }),
+            context.metadata
+          );
+        });
+      });
+
       // to-do: don't skip.
       test.skip('submitPost(): throws error when runAs: USER with userActions disabled', async () => {
         const spyPlugin = userActionsPlugin.Submit;
