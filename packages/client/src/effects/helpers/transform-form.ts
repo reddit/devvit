@@ -1,14 +1,14 @@
 import type { FormField as FormFieldProto } from '@devvit/protos/json/devvit/ui/form_builder/v1alpha/field.js';
 import { FormFieldType } from '@devvit/protos/json/devvit/ui/form_builder/v1alpha/type.js';
-import {
-  type BooleanField,
-  type FormField,
-  type FormFieldGroup,
-  type ImageField,
-  type NumberField,
-  type ParagraphField,
-  type SelectField,
-  type StringField,
+import type {
+  BooleanField,
+  FormField,
+  FormFieldGroup,
+  ImageField,
+  NumberField,
+  ParagraphField,
+  SelectField,
+  StringField,
 } from '@devvit/shared';
 
 // This is a carbon copy of the transformFormFields function in the public-api package

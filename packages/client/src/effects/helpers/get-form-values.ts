@@ -1,6 +1,6 @@
 import { FormFieldType } from '@devvit/protos/json/devvit/ui/form_builder/v1alpha/type.js';
 import type { FormFieldValue } from '@devvit/protos/json/devvit/ui/form_builder/v1alpha/value.js';
-import { type FormValues, type JsonObject } from '@devvit/shared';
+import type { FormValues, JsonObject } from '@devvit/shared';
 
 function flattenFormFieldValue(
   value: FormFieldValue
