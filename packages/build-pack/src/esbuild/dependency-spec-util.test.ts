@@ -1869,3 +1869,47 @@ test('everything', () =>
       ],
     }
   `));
+
+test('scheduler without cron tasks still provides OnAppUpgrade to cancel removed crons', () => {
+  const spec = createDependencySpec(
+    { name: 'actor name', owner: 'actor owner', version: '1.2.3' },
+    {
+      schema: 'v1',
+      name: 'name',
+      permissions: noPermissions,
+      scheduler: {
+        tasks: {
+          'one-off': { endpoint: '/internal/scheduler/one-off' },
+        },
+      },
+    },
+    { hostname: 'hostname' }
+  );
+
+  const provided = spec.provides.map((p) => p.definition?.fullName);
+  expect(provided).toContain('devvit.actor.scheduler.SchedulerHandler');
+  expect(provided).toContain('devvit.actor.automation.v1alpha.OnAppUpgrade');
+  expect(provided).not.toContain('devvit.actor.automation.v1alpha.OnAppInstall');
+});
+
+test('scheduler with cron tasks provides OnAppInstall and OnAppUpgrade', () => {
+  const spec = createDependencySpec(
+    { name: 'actor name', owner: 'actor owner', version: '1.2.3' },
+    {
+      schema: 'v1',
+      name: 'name',
+      permissions: noPermissions,
+      scheduler: {
+        tasks: {
+          nightly: { endpoint: '/internal/scheduler/nightly', cron: '0 0 * * *' },
+        },
+      },
+    },
+    { hostname: 'hostname' }
+  );
+
+  const provided = spec.provides.map((p) => p.definition?.fullName);
+  expect(provided).toContain('devvit.actor.scheduler.SchedulerHandler');
+  expect(provided).toContain('devvit.actor.automation.v1alpha.OnAppInstall');
+  expect(provided).toContain('devvit.actor.automation.v1alpha.OnAppUpgrade');
+});
