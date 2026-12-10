@@ -679,7 +679,7 @@ export default class Publish extends DevvitCommand {
     ux.action.start('Withdrawing publish request');
     try {
       const pendingPRs = await this.#appPRClient.FindMany({
-        appName: this.project.name,
+        appSlug: this.project.name,
         statuses: [AppPublishRequestStatus.PENDING],
         pendingStates: [],
         sort: {
