@@ -2,6 +2,7 @@ import { isDeepStrictEqual } from 'node:util';
 
 import { EffectType } from '@devvit/protos/json/devvit/ui/effects/v1alpha/effect.js';
 import type { HandleUIEventRequest } from '@devvit/protos/json/devvit/ui/events/v1alpha/handle_ui.js';
+import { ToastAppearance } from '@devvit/protos/json/devvit/ui/toast/toast.js';
 import type { Metadata } from '@devvit/protos/lib/Types.js';
 // eslint-disable-next-line no-restricted-imports
 import type { UIEventHandler } from '@devvit/protos/types/devvit/ui/events/v1alpha/handle_ui.js';
@@ -72,7 +73,20 @@ async function handleUIEvent(
     const formDefinition = Devvit.formDefinitions?.get(formKey);
 
     if (!formDefinition) {
-      throw new Error(`Form with key ${formKey} not found`);
+      return {
+        state,
+        effects: [
+          {
+            type: EffectType.EFFECT_SHOW_TOAST,
+            showToast: {
+              toast: {
+                text: 'Form not found',
+                appearance: ToastAppearance.NEUTRAL,
+              },
+            },
+          },
+        ],
+      };
     }
 
     // If the UI event is a form submission, validate that the user was granted access to submit this form
