@@ -1,11 +1,11 @@
 {
   "private": true,
   "name": "comment-nuke",
-  "version": "0.15.7",
+  "version": "0.15.8",
   "license": "BSD-3-Clause",
   "type": "module",
   "dependencies": {
-    "@devvit/public-api": "0.15.7"
+    "@devvit/public-api": "0.15.8"
   },
   "devDependencies": {
     "@typescript/native": "npm:typescript@7.0.2",
