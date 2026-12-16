@@ -114,7 +114,7 @@
     "lockfile-lint": "4.10.1",
     "prettier": "3.3.3",
     "prettier-package-json": "2.8.0",
-    "turbo": "1.6.3",
+    "turbo": "2.9.14",
     "typedoc": "0.28.20",
     "typescript-eslint": "8.72.1",
     "vitest": "4.1.11"
