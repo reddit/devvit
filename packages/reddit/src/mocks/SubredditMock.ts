@@ -37,6 +37,7 @@ import type {
   SubredditUpdateRemovalReasonResponse,
   SubscribeRequest,
   UpdateSubredditRuleRequest,
+  UpdateSubredditSettingsRequest,
   UploadSrImgRequest,
   UploadSrImgResponse,
   UserSearchResponse,
@@ -156,6 +157,16 @@ export class SubredditPluginMock implements Subreddits {
   async SiteAdmin(_request: SiteAdminRequest, _metadata?: Metadata): Promise<JsonStatus> {
     throw new Error(
       `Reddit API method Subreddits.SiteAdmin is not implemented in the test harness.\n` +
+        `For more information, visit https://developers.reddit.com/docs/guides/tools/devvit_test`
+    );
+  }
+
+  async UpdateSubredditSettings(
+    _request: UpdateSubredditSettingsRequest,
+    _metadata?: Metadata
+  ): Promise<Empty> {
+    throw new Error(
+      `Reddit API method Subreddits.UpdateSubredditSettings is not implemented in the test harness.\n` +
         `For more information, visit https://developers.reddit.com/docs/guides/tools/devvit_test`
     );
   }

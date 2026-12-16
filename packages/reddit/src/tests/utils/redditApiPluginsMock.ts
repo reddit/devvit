@@ -143,6 +143,7 @@ export const redditApiPlugins = {
     SearchRedditNames: vi.fn(),
     SearchSubreddits: vi.fn(),
     SiteAdmin: vi.fn(),
+    UpdateSubredditSettings: vi.fn(),
     SubmitText: vi.fn(),
     SubredditAutocomplete: vi.fn(),
     SubredditStylesheet: vi.fn(),

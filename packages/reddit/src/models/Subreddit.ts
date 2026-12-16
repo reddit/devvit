@@ -1,7 +1,7 @@
 import type { AboutLocationRequest } from '@devvit/protos/json/devvit/plugin/redditapi/moderation/moderation_msg.js';
 import type {
-  SiteAdminRequest,
   SubredditAboutResponse_AboutData,
+  UpdateSubredditSettingsRequest,
 } from '@devvit/protos/json/devvit/plugin/redditapi/subreddits/subreddits_msg.js';
 import type { Metadata } from '@devvit/protos/lib/Types.js';
 // eslint-disable-next-line no-restricted-imports
@@ -291,11 +291,39 @@ export type SubredditSettings = {
   url: string;
 };
 
+/** {@link SubredditSettings} fields that {@link Subreddit.updateSettings} can change. */
+const UPDATABLE_SETTING_KEYS = Object.freeze([
+  'acceptFollowers',
+  'allOriginalContent',
+  'allowChatPostCreation',
+  'allowDiscovery',
+  'allowGalleries',
+  'allowImages',
+  'allowPolls',
+  'allowPredictionContributors',
+  'allowPredictions',
+  'allowPredictionsTournament',
+  'allowTalks',
+  'allowVideos',
+  'allowedMediaInComments',
+  'allowedPostType',
+  'crosspostable',
+  'headerTitle',
+  'keyColor',
+  'originalContentTagEnabled',
+  'restrictCommenting',
+  'restrictPosting',
+  'shouldArchivePosts',
+  'spoilersEnabled',
+] as const satisfies readonly (keyof SubredditSettings)[]);
+
+type UpdatableSettings = Pick<SubredditSettings, (typeof UPDATABLE_SETTING_KEYS)[number]>;
+
 /**
  * Optional overrides for subreddit settings. Only provided fields are applied;
  * the rest remain unchanged when calling {@link Subreddit.updateSettings}.
  */
-export type SubredditSettingsOptions = Partial<SubredditSettings> & {
+export type SubredditSettingsOptions = Partial<UpdatableSettings> & {
   /** Subreddit type (e.g. public, private, restricted). */
   type?: SubredditType;
   /** Subreddit title. */
@@ -706,42 +734,28 @@ export class Subreddit {
   }
 
   /**
-   * Updates subreddit settings via the SiteAdmin API. Current settings are used as the base;
-   * only fields specified in `options` are changed. In order to reset a field to its default value,
-   * pass the default value as the option value.
+   * Updates subreddit settings. Only the settings specified in `options` are changed; every other
+   * setting keeps its current value.
    *
-   * @param options - Optional settings to apply. Omitted fields are left unchanged.
+   * @param options - Settings to change. Omitted fields are left unchanged.
    * @example
    * ```ts
    * const subreddit = await reddit.getSubredditByName('mysubreddit');
-   * await subreddit.setSettings({ restrictPosting: true, allowImages: false });
-   * await subreddit.setSettings({ type: 'restricted', title: 'New Title', description: 'Sidebar text' });
+   * await subreddit.updateSettings({ restrictPosting: true, allowImages: false });
+   * await subreddit.updateSettings({ type: 'restricted', title: 'New Title', description: 'Sidebar text' });
    * ```
    */
   async updateSettings(options: SubredditSettingsOptions): Promise<void> {
-    const { type, title, description, ...settingsOptions } = options;
-
-    const merged: SubredditSettings = {
-      ...this.settings,
-      ...settingsOptions,
-      userFlairs: { ...this.settings.userFlairs, ...settingsOptions.userFlairs },
-      postFlairs: { ...this.settings.postFlairs, ...settingsOptions.postFlairs },
-    };
-
-    const request = subredditSettingsToSiteAdminRequest(
-      this.#id,
-      this.#name,
-      type ?? this.#type,
-      title ?? this.#title,
-      description ?? this.#description,
-      this.#nsfw,
-      merged
-    );
+    const { type, title, description } = options;
+    const settings = pickUpdatableSettings(options);
 
     const client = getRedditApiPlugins().Subreddits;
-    await client.SiteAdmin(request, context.metadata);
+    await client.UpdateSubredditSettings(
+      toUpdateSubredditSettingsRequest(this.#id, options, settings),
+      context.metadata
+    );
 
-    this.#settings = merged;
+    this.#settings = { ...this.#settings, ...settings };
     this.#type = type ?? this.#type;
     this.#title = title ?? this.#title;
     this.#description = description ?? this.#description;
@@ -1634,30 +1648,34 @@ function asCommentMediaTypes(type: string): CommentMediaTypes {
   throw new Error(`invalid comment media type: ${type}`);
 }
 
-/**
- * Builds a SiteAdmin request from subreddit identity and merged settings.
- * All SiteAdminRequest fields are set; values come from settings or defaults.
- */
-function subredditSettingsToSiteAdminRequest(
-  id: T5,
-  name: string,
-  subredditType: SubredditType,
-  title: string | undefined,
-  description: string | undefined,
-  over18: boolean,
-  settings: SubredditSettings
-): SiteAdminRequest {
-  assertNonNull(title, 'title is required');
+/** Returns the updatable settings that are set in `options`. */
+function pickUpdatableSettings(options: SubredditSettingsOptions): Partial<UpdatableSettings> {
+  const settings: Partial<UpdatableSettings> = {};
+  const copySetting = <K extends keyof UpdatableSettings>(key: K): void => {
+    const value = options[key];
+    if (value !== undefined) settings[key] = value;
+  };
+  UPDATABLE_SETTING_KEYS.forEach(copySetting);
+  return settings;
+}
 
+/**
+ * Builds a request that only carries the settings being changed. Fields left `undefined` are not
+ * sent, so Reddit keeps their current values.
+ */
+function toUpdateSubredditSettingsRequest(
+  id: T5,
+  { type, title, description }: SubredditSettingsOptions,
+  settings: Partial<UpdatableSettings>
+): UpdateSubredditSettingsRequest {
   return {
     sr: id,
-    title: title,
-    type: subredditType,
-    linkType: settings.allowedPostType,
-    name,
-    description: description ?? '',
-    publicDescription: description ?? '',
-    over18,
+    type,
+    title,
+    // `description` is documented as the text shown in the sidebar, which is the sidebar markdown on
+    // old Reddit and the public description everywhere else, so it sets both.
+    description,
+    publicDescription: description,
     acceptFollowers: settings.acceptFollowers,
     allOriginalContent: settings.allOriginalContent,
     allowChatPostCreation: settings.allowChatPostCreation,
@@ -1671,54 +1689,18 @@ function subredditSettingsToSiteAdminRequest(
     allowPredictionsTournament: settings.allowPredictionsTournament,
     allowTalks: settings.allowTalks,
     allowVideos: settings.allowVideos,
-    headerTitle: settings.headerTitle ?? '',
-    keyColor: settings.keyColor ?? '',
+    commentContributionSettings:
+      settings.allowedMediaInComments === undefined
+        ? undefined
+        : { allowedMediaTypes: [...settings.allowedMediaInComments] },
+    headerTitle: settings.headerTitle,
+    keyColor: settings.keyColor,
+    linkType: settings.allowedPostType,
     originalContentTagEnabled: settings.originalContentTagEnabled,
     restrictCommenting: settings.restrictCommenting,
     restrictPosting: settings.restrictPosting,
     shouldArchivePosts: settings.shouldArchivePosts,
     spoilersEnabled: settings.spoilersEnabled,
-
-    // The reddit API expects all the fields in the request to be set, even if they are not used.
-    // We don't expose the fields below yet, but we still need to set them to satisfy the typing.
-    adminOverrideSpamComments: false,
-    adminOverrideSpamLinks: false,
-    adminOverrideSpamSelfposts: false,
-    allowTop: false,
-    banEvasionThreshold: 0,
-    collapseDeletedComments: false,
-    commentScoreHideMins: 0,
-    crowdControlFilter: false,
-    crowdControlLevel: 0,
-    crowdControlMode: false,
-    crowdControlPostLevel: 0,
-    disableContributorRequests: false,
-    excludeBannedModqueue: false,
-    freeFormReports: false,
-    gRecaptchaResponse: '',
-    hatefulContentThresholdAbuse: 0,
-    newPinnedPostPnsEnabled: false,
-    hatefulContentThresholdIdentity: 0,
-    predictionLeaderboardEntryType: 0,
-    showMedia: false,
-    showMediaPreview: false,
-    spamComments: '',
-    spamLinks: '',
-    spamSelfposts: '',
-    submitLinkLabel: '',
-    submitText: '',
-    submitTextLabel: '',
-    suggestedCommentSort: '',
-    toxicityThresholdChatLevel: 0,
-    userFlairPnsEnabled: false,
-    welcomeMessageEnabled: false,
-    welcomeMessageText: '',
-    wikiEditAge: 0,
-    wikiEditKarma: 0,
-    wikimode: '',
-    crowdControlChatLevel: 0,
-    hideAds: false,
-    modmailHarassmentFilterEnabled: false,
   };
 }
 

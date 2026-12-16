@@ -512,6 +512,53 @@ describe('Subreddit API', () => {
   });
 
   describe('Subreddit api model', () => {
+    test('updateSettings() sends only the settings being changed', async () => {
+      const subreddit = createTestSub({
+        title: 'Old title',
+        restrictPosting: false,
+        allowImages: true,
+        communityIcon: 'https://styles.redditmedia.com/old.png',
+      });
+      const spyPlugin = redditApiPlugins.Subreddits.UpdateSubredditSettings;
+      spyPlugin.mockResolvedValueOnce({});
+
+      await runWithTestContext(async () => {
+        await subreddit.updateSettings({
+          title: 'New title',
+          restrictPosting: true,
+          allowImages: false,
+          allowedPostType: 'self',
+          allowedMediaInComments: ['giphy', 'static'],
+          // @ts-expect-error communityIcon can't be updated through the settings API, so the type
+          // rejects it and untyped callers have it dropped.
+          communityIcon: 'https://i.redd.it/new.png',
+        });
+
+        // toHaveBeenCalledWith treats undefined fields as absent, so any other field with a value
+        // (e.g. a reset `false` or `''`) fails this assertion.
+        expect(spyPlugin).toHaveBeenCalledWith(
+          {
+            sr: 't5_someId',
+            title: 'New title',
+            restrictPosting: true,
+            allowImages: false,
+            linkType: 'self',
+            commentContributionSettings: { allowedMediaTypes: ['giphy', 'static'] },
+          },
+          context.metadata
+        );
+      });
+
+      expect(subreddit.title).toBe('New title');
+      expect(subreddit.settings).toMatchObject({
+        restrictPosting: true,
+        allowImages: false,
+        allowedPostType: 'self',
+        allowedMediaInComments: ['giphy', 'static'],
+        communityIcon: 'https://styles.redditmedia.com/old.png',
+      });
+    });
+
     test('searchPosts()', async () => {
       const subreddit = createTestSub({ displayName: 'askReddit' });
       const spyPlugin = redditApiPlugins.Listings.SearchPosts;
