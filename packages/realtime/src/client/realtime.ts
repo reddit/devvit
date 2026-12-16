@@ -110,12 +110,14 @@ export class Connection {
   }
 
   /**
-   * Disconnects from the realtime channel.
+   * Disconnects this connection if it is still registered for its channel.
    *
    * @deprecated Use `disconnectRealtime()`.
    */
   async disconnect(): Promise<void> {
-    await disconnectRealtime(this.opts.channel);
+    const { channel } = this.opts;
+    if (connectionsByChannel.get(channel) !== this) return;
+    await disconnectRealtime(channel);
   }
 
   /** @internal */

@@ -6,12 +6,8 @@ import type { WebViewMessageEvent_MessageData } from '@devvit/protos/json/devvit
 import { type Effect, emitEffect } from '@devvit/shared-types/client/emit-effect.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  __clearConnections,
-  connectRealtime,
-  disconnectRealtime,
-  isRealtimeConnected,
-} from './realtime.js';
+import { connectRealtime, disconnectRealtime, isRealtimeConnected } from './index.js';
+import { __clearConnections } from './realtime.js';
 
 vi.mock('@devvit/shared-types/client/emit-effect.js', () => ({
   emitEffect: vi.fn(),
@@ -129,6 +125,68 @@ describe('realtime', () => {
       ).toThrowErrorMatchingInlineSnapshot(
         `[Error: invalid channel name ""; channels may only contain letters, numbers, and underscores]`
       );
+    });
+  });
+
+  describe('Connection.disconnect()', () => {
+    it('leaves a replacement connection active when the old handle disconnects again', async () => {
+      const channel = 'replacement_channel';
+      const onMessage = vi.fn();
+      const onDisconnect = vi.fn();
+      const original = connectRealtime({ channel, onMessage: vi.fn() });
+
+      try {
+        await original.disconnect();
+        const replacement = connectRealtime({ channel, onDisconnect, onMessage });
+        expect(replacement).not.toBe(original);
+
+        dispatchEvent(
+          new MessageEvent<WebViewMessageEvent_MessageData>('message', {
+            data: {
+              type: 'devvit-message',
+              data: {
+                id: 'id',
+                realtimeEvent: {
+                  event: { channel: `useChannel:${channel}` },
+                  status: RealtimeSubscriptionStatus.REALTIME_SUBSCRIBED,
+                },
+              },
+            },
+          })
+        );
+        expect(isRealtimeConnected(channel)).toBe(true);
+
+        vi.mocked(emitEffect).mockClear();
+        await original.disconnect();
+
+        expect(emitEffect).not.toHaveBeenCalled();
+        expect(onDisconnect).not.toHaveBeenCalled();
+        expect(isRealtimeConnected(channel)).toBe(true);
+
+        const msg = { counter: 10 };
+        dispatchEvent(
+          new MessageEvent<WebViewMessageEvent_MessageData>('message', {
+            data: {
+              type: 'devvit-message',
+              data: {
+                id: 'id',
+                realtimeEvent: { event: { channel, data: { msg } } },
+              },
+            },
+          })
+        );
+        expect(onMessage).toHaveBeenCalledExactlyOnceWith(msg);
+
+        await replacement.disconnect();
+        expect(onDisconnect).toHaveBeenCalledExactlyOnceWith(channel);
+        expect(emitEffect).toHaveBeenCalledExactlyOnceWith<[Effect]>({
+          realtime: { subscriptionIds: [] },
+          type: EffectType.EFFECT_REALTIME_SUB,
+        });
+        expect(isRealtimeConnected(channel)).toBe(false);
+      } finally {
+        disconnectRealtime(channel);
+      }
     });
   });
 
