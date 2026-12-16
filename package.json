@@ -70,11 +70,11 @@
     "@mdn/browser-compat-data": "^7.1.14",
     "@slack/webhook/axios": "^1.20.0",
     "chalk": "4.1.2",
-    "dompurify": "^3.4.16",
+    "dompurify": "^3.5.0",
     "follow-redirects": "^1.16.3",
     "http-cache-semantics": "^4.3.0",
     "nan": "2.20.0",
-    "protobufjs": "7.6.5",
+    "protobufjs": "7.6.6",
     "recursive-readdir/minimatch": "3.1.4",
     "serve-handler/minimatch": "3.1.4",
     "strip-ansi@3.0.1/ansi-regex": "3.0.1",
@@ -117,7 +117,7 @@
     "turbo": "1.6.3",
     "typedoc": "0.28.20",
     "typescript-eslint": "8.72.1",
-    "vitest": "4.1.0"
+    "vitest": "4.1.11"
   },
   "engines": {
     "node": ">=24.22.1"

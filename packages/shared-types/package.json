@@ -47,7 +47,7 @@
     "redis": "4.6.6",
     "redis-mock": "0.56.3",
     "typescript": "npm:@typescript/typescript6@6.0.2",
-    "vitest": "4.1.0"
+    "vitest": "4.1.11"
   },
   "publishConfig": {
     "directory": "dist"

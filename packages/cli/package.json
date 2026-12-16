@@ -62,7 +62,7 @@
     "ignore": "7.0.5",
     "image-size": "2.0.4",
     "inquirer": "9.1.4",
-    "isomorphic-git": "1.33.1",
+    "isomorphic-git": "1.38.8",
     "jsdom": "24.1.0",
     "jszip": "3.10.1",
     "mime-types": "3.0.2",
@@ -73,7 +73,7 @@
     "string-length": "5.0.1",
     "tiny-glob": "0.2.9",
     "twirp-ts": "2.5.0",
-    "ws": "8.21.0"
+    "ws": "8.23.0"
   },
   "devDependencies": {
     "@devvit/tsconfig": "0.15.8",
@@ -88,7 +88,7 @@
     "eslint": "9.11.1",
     "oclif": "3.17.2",
     "typescript": "npm:@typescript/typescript6@6.0.2",
-    "vitest": "4.1.0"
+    "vitest": "4.1.11"
   },
   "engines": {
     "node": ">=20"
