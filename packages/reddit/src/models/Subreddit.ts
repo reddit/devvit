@@ -11,10 +11,12 @@ import type { Listing as ProtoListing } from '@devvit/protos/types/devvit/plugin
 import { context } from '@devvit/server';
 import { assertNonNull } from '@devvit/shared-types/NonNull.js';
 import type { Prettify } from '@devvit/shared-types/Prettify.js';
+import { RichTextBuilder } from '@devvit/shared-types/richtext/RichTextBuilder.js';
 import { T3, T5 } from '@devvit/shared-types/tid.js';
 
 import { GraphQL } from '../graphql/GraphQL.js';
 import { makeGettersEnumerable } from '../helpers/makeGettersEnumerable.js';
+import { richtextToString } from '../helpers/richtextToString.js';
 import { getRedditApiPlugins } from '../plugin.js';
 import { Comment } from './Comment.js';
 import type {
@@ -134,6 +136,32 @@ export type RemovalReason = {
    * The title of the removal reason.
    */
   title: string;
+};
+
+/** A subreddit's community status: an emoji with an optional short description. */
+export type CommunityStatus = {
+  /** Name of the subreddit emoji or snoomoji displayed with the status. */
+  emojiName: string;
+  /** Status description as a rich text JSON document, if one is set. */
+  richtext?: string;
+  /** When the status expires. Undefined means it does not expire automatically. */
+  expiresAt?: Date;
+};
+
+/**
+ * Options for setting a subreddit's community status. The description can be
+ * given as `text` or `richtext`, but not both, and its text can be at most 250
+ * characters.
+ */
+export type SetCommunityStatusOptions = {
+  /** Name of the subreddit emoji or snoomoji to display with the status. */
+  emojiName: string;
+  /** Status description as plain text. */
+  text?: string;
+  /** Status description as a rich text document or builder. */
+  richtext?: object | RichTextBuilder;
+  /** When the status expires. If omitted, it remains until replaced or cleared. */
+  expiresAt?: Date;
 };
 
 export type SubredditSettings = {
@@ -1258,6 +1286,48 @@ export class Subreddit {
     await Subreddit.reorderHighlightedPosts(this.#id, postIds);
   }
 
+  /**
+   * Returns this subreddit's community status, or undefined if none is set or
+   * it has expired.
+   *
+   * @example
+   * ```ts
+   * const status = await subreddit.getCommunityStatus();
+   * ```
+   */
+  async getCommunityStatus(): Promise<CommunityStatus | undefined> {
+    return Subreddit.getCommunityStatus(this.#id);
+  }
+
+  /**
+   * Sets this subreddit's community status, replacing any existing status.
+   *
+   * @example
+   * ```ts
+   * await subreddit.setCommunityStatus({
+   *   emojiName: 'snoo_smile',
+   *   text: 'Game day thread is live',
+   *   expiresAt: new Date(Date.now() + 3 * 60 * 60 * 1000),
+   * });
+   * ```
+   */
+  async setCommunityStatus(options: Readonly<SetCommunityStatusOptions>): Promise<void> {
+    await Subreddit.setCommunityStatus(this.#id, options);
+  }
+
+  /**
+   * Clears this subreddit's community status. If no status is set, this is a
+   * no-op.
+   *
+   * @example
+   * ```ts
+   * await subreddit.clearCommunityStatus();
+   * ```
+   */
+  async clearCommunityStatus(): Promise<void> {
+    await Subreddit.clearCommunityStatus(this.#id);
+  }
+
   /** @internal */
   static aboutLocation(
     options: AboutSubredditHelperOptions<AboutSubredditTypes>
@@ -1419,6 +1489,59 @@ export class Subreddit {
       { subredditId, postIdsHighlightOrder: [...postIds] },
       this.#metadata
     );
+  }
+
+  /** @internal */
+  static async getCommunityStatus(subredditId: T5): Promise<CommunityStatus | undefined> {
+    const client = getRedditApiPlugins().Subreddits;
+    const { status } = await client.GetCommunityStatus({ subredditId }, this.#metadata);
+    if (!status) {
+      return undefined;
+    }
+    return {
+      emojiName: status.emojiName,
+      ...(status.richtextJson == null ? {} : { richtext: status.richtextJson }),
+      ...(status.expiresAt == null ? {} : { expiresAt: new Date(status.expiresAt * 1000) }),
+    };
+  }
+
+  /** @internal */
+  static async setCommunityStatus(
+    subredditId: T5,
+    options: Readonly<SetCommunityStatusOptions>
+  ): Promise<void> {
+    if (options.text != null && options.richtext != null) {
+      throw new Error('community status description must be text or richtext, not both');
+    }
+    let richtextJson: string | undefined;
+    if (options.richtext != null) {
+      richtextJson = richtextToString(options.richtext);
+    } else if (options.text != null) {
+      const { text } = options;
+      richtextJson = new RichTextBuilder()
+        .paragraph((paragraph) => {
+          paragraph.text({ text });
+        })
+        .build();
+    }
+
+    const client = getRedditApiPlugins().Subreddits;
+    await client.SetCommunityStatus(
+      {
+        subredditId,
+        emojiName: options.emojiName,
+        richtextJson,
+        expiresAt:
+          options.expiresAt == null ? undefined : Math.floor(options.expiresAt.getTime() / 1000),
+      },
+      this.#metadata
+    );
+  }
+
+  /** @internal */
+  static async clearCommunityStatus(subredditId: T5): Promise<void> {
+    const client = getRedditApiPlugins().Subreddits;
+    await client.DeleteCommunityStatus({ subredditId }, this.#metadata);
   }
 
   /** @internal */

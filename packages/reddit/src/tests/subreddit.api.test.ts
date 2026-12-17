@@ -3,6 +3,7 @@ import type { SubredditAboutResponse_AboutData } from '@devvit/protos/json/devvi
 // eslint-disable-next-line no-restricted-imports
 import type { Listing } from '@devvit/protos/types/devvit/plugin/redditapi/common/common_msg.js';
 import { context } from '@devvit/server';
+import { RichTextBuilder } from '@devvit/shared-types/richtext/RichTextBuilder.js';
 import { describe, expect, test, vi } from 'vitest';
 
 import { AboutLocations, Subreddit } from '../models/Subreddit.js';
@@ -143,6 +144,100 @@ describe('Subreddit API', () => {
         },
         context.metadata
       );
+    });
+  });
+
+  describe('community status methods', () => {
+    const expiresAt = 1_788_956_096;
+    const richtext = '{"document":[{"e":"par","c":[{"e":"text","t":"Game day"}]}]}';
+
+    test.each([
+      {
+        name: 'status with description and expiration',
+        status: { emojiName: 'snoo_smile', richtextJson: richtext, expiresAt },
+        want: { emojiName: 'snoo_smile', richtext, expiresAt: new Date(expiresAt * 1000) },
+      },
+      {
+        name: 'status with only an emoji',
+        status: { emojiName: 'snoo_smile' },
+        want: { emojiName: 'snoo_smile' },
+      },
+      { name: 'no status', status: undefined, want: undefined },
+    ])('getCommunityStatus: $name', async ({ status, want }) => {
+      const subreddit = createTestSub({ id: 'abc123' });
+      const getStatus = redditApiPlugins.Subreddits.GetCommunityStatus;
+      getStatus.mockResolvedValueOnce({ status });
+
+      await runWithTestContext(async () => {
+        await expect(subreddit.getCommunityStatus()).resolves.toEqual(want);
+        expect(getStatus).toHaveBeenCalledWith({ subredditId: 't5_abc123' }, context.metadata);
+      });
+    });
+
+    test.each([
+      {
+        name: 'plain text is sent as a rich text paragraph',
+        options: {
+          emojiName: 'snoo_smile',
+          text: 'Game day',
+          expiresAt: new Date(expiresAt * 1000),
+        },
+        want: { emojiName: 'snoo_smile', richtextJson: richtext, expiresAt },
+      },
+      {
+        name: 'rich text builder is serialized',
+        options: {
+          emojiName: 'snoo_smile',
+          richtext: new RichTextBuilder().paragraph((paragraph) => {
+            paragraph.text({ text: 'Game day' });
+          }),
+        },
+        want: { emojiName: 'snoo_smile', richtextJson: richtext, expiresAt: undefined },
+      },
+      {
+        name: 'emoji only',
+        options: { emojiName: 'snoo_smile' },
+        want: { emojiName: 'snoo_smile', richtextJson: undefined, expiresAt: undefined },
+      },
+    ])('setCommunityStatus: $name', async ({ options, want }) => {
+      const subreddit = createTestSub({ id: 'abc123' });
+      const setStatus = redditApiPlugins.Subreddits.SetCommunityStatus;
+      setStatus.mockResolvedValueOnce({});
+
+      await runWithTestContext(async () => {
+        await subreddit.setCommunityStatus(options);
+        expect(setStatus).toHaveBeenCalledWith(
+          { subredditId: 't5_abc123', ...want },
+          context.metadata
+        );
+      });
+    });
+
+    test('setCommunityStatus rejects both text and richtext', async () => {
+      const subreddit = createTestSub({ id: 'abc123' });
+      const setStatus = redditApiPlugins.Subreddits.SetCommunityStatus;
+
+      await runWithTestContext(async () => {
+        await expect(
+          subreddit.setCommunityStatus({
+            emojiName: 'snoo_smile',
+            text: 'Game day',
+            richtext: JSON.parse(richtext),
+          })
+        ).rejects.toThrow('text or richtext, not both');
+        expect(setStatus).not.toHaveBeenCalled();
+      });
+    });
+
+    test('clearCommunityStatus', async () => {
+      const subreddit = createTestSub({ id: 'abc123' });
+      const deleteStatus = redditApiPlugins.Subreddits.DeleteCommunityStatus;
+      deleteStatus.mockResolvedValueOnce({});
+
+      await runWithTestContext(async () => {
+        await subreddit.clearCommunityStatus();
+        expect(deleteStatus).toHaveBeenCalledWith({ subredditId: 't5_abc123' }, context.metadata);
+      });
     });
   });
 
