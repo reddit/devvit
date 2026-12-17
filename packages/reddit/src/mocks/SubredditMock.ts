@@ -4,7 +4,11 @@ import type {
   BasicSearchRequest,
   BasicSubredditRequest,
   BasicWhereRequest,
+  DeleteCommunityStatusRequest,
+  DeleteCommunityStatusResponse,
   DeleteSrImgRequest,
+  GetCommunityStatusRequest,
+  GetCommunityStatusResponse,
   GetHighlightedPostsRequest,
   GetHighlightedPostsResponse,
   RemoveSubredditRuleRequest,
@@ -13,6 +17,8 @@ import type {
   ReorderSubredditRulesRequest,
   SearchRedditNamesResponse,
   SearchSubredditsResponse,
+  SetCommunityStatusRequest,
+  SetCommunityStatusResponse,
   SiteAdminRequest,
   SubmitTextResponse,
   SubredditAboutEditRequest,
@@ -123,6 +129,36 @@ export class SubredditPluginMock implements Subreddits {
   ): Promise<ReorderHighlightedPostsResponse> {
     throw new Error(
       `Reddit API method Subreddits.ReorderHighlightedPosts is not implemented in the test harness.\n` +
+        `For more information, visit https://developers.reddit.com/docs/guides/tools/devvit_test`
+    );
+  }
+
+  async GetCommunityStatus(
+    _request: GetCommunityStatusRequest,
+    _metadata?: Metadata
+  ): Promise<GetCommunityStatusResponse> {
+    throw new Error(
+      `Reddit API method Subreddits.GetCommunityStatus is not implemented in the test harness.\n` +
+        `For more information, visit https://developers.reddit.com/docs/guides/tools/devvit_test`
+    );
+  }
+
+  async SetCommunityStatus(
+    _request: SetCommunityStatusRequest,
+    _metadata?: Metadata
+  ): Promise<SetCommunityStatusResponse> {
+    throw new Error(
+      `Reddit API method Subreddits.SetCommunityStatus is not implemented in the test harness.\n` +
+        `For more information, visit https://developers.reddit.com/docs/guides/tools/devvit_test`
+    );
+  }
+
+  async DeleteCommunityStatus(
+    _request: DeleteCommunityStatusRequest,
+    _metadata?: Metadata
+  ): Promise<DeleteCommunityStatusResponse> {
+    throw new Error(
+      `Reddit API method Subreddits.DeleteCommunityStatus is not implemented in the test harness.\n` +
         `For more information, visit https://developers.reddit.com/docs/guides/tools/devvit_test`
     );
   }
