@@ -228,6 +228,33 @@ describe('contextFromRequestContext()', () => {
     expect(result.snoovatar).toBe('');
     expect(result.loid).toBe('NAntSOVzPGlf5ge0Z0UbDAz-5-r22CdusQb4f9Rfaws');
   });
+
+  test('handles deleted or inactive post author', () => {
+    const reqCtx: RequestContext = {
+      app: {
+        id: 'app123',
+        name: 'test-app-123',
+        version: '1.0.0',
+        status: 1,
+        slug: 'test-app-123',
+      },
+      subreddit: { id: 't5_123', name: 'testSubreddit' },
+      post: { id: 't3_789', author: '' },
+      user: {
+        id: 't2_123',
+        name: 'testUser',
+        snoovatar: '',
+        sessionId: '',
+        devvitLoid: '',
+      },
+      source: RequestSource.USER_WEBBIT,
+    };
+
+    const result = contextFromRequestContext(reqCtx, undefined, undefined);
+
+    expect(result.postId).toBe('t3_789');
+    expect(result.postAuthorId).toBeUndefined();
+  });
 });
 
 describe('contextFromWebViewContext()', () => {
