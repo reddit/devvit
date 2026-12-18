@@ -650,7 +650,8 @@ function transformHTMLBuffer(buf: Buffer, clientVersionNum: string | undefined):
 }
 
 export function transformHTML(str: string, clientVersionNum: string | undefined): string {
-  const { document } = new JSDOM(str).window;
+  const dom = new JSDOM(str);
+  const { document } = dom.window;
 
   // if no html tag, return early
   const htmlTag = document.querySelector('html');
@@ -664,5 +665,5 @@ export function transformHTML(str: string, clientVersionNum: string | undefined)
 
   document.head.prepend(script);
 
-  return document.documentElement.outerHTML;
+  return dom.serialize();
 }

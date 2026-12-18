@@ -39,6 +39,22 @@ describe('HTML Transformation', () => {
       expect(document.querySelector('h1')?.textContent).toBe('Hello');
     });
 
+    it('should preserve <!DOCTYPE html> so documents stay in standards mode', () => {
+      const input = '<!DOCTYPE html><html><head><title>Test</title></head><body>hi</body></html>';
+      const result = transformHTML(input, '1.2.3');
+
+      expect(result).toMatch(/^<!DOCTYPE html>/i);
+      const { document } = new JSDOM(result).window;
+      expect(document.compatMode).toBe('CSS1Compat');
+      assertScriptExpectations(selectScript(document));
+    });
+
+    it('should not invent a DOCTYPE when the input does not have one', () => {
+      const result = transformHTML('<html><head></head><body>hi</body></html>', '1.2.3');
+
+      expect(result).not.toMatch(/^<!DOCTYPE/i);
+    });
+
     it('should create head tag and add script when head does not exist', () => {
       const input = `
         <!DOCTYPE html>
