@@ -494,20 +494,24 @@ function excludeNodeModulesFromSourceMapsPlugin(): Plugin {
 /** Throws when unable to read config.server.entry. */
 function newServerBundle(root: ProjectRootDir, server: Readonly<AppServerConfig>): ServerBundle {
   const serverEntry = path.join(server.dir, server.entry);
+  const serverEntryPath = path.resolve(root, serverEntry);
 
   let code;
   try {
-    code = readFileSync(path.resolve(root, serverEntry), 'utf8');
+    code = readFileSync(serverEntryPath, 'utf8');
   } catch (err) {
     throw Error(`Cannot read \`config.server.entry\` file (${serverEntry}).`, {
       cause: err,
     });
   }
 
-  const sourceMapFilename = findSourceMapURL(code) ?? `${serverEntry}.map`;
+  const sourceMapURL = findSourceMapURL(code);
+  const sourceMapPath = sourceMapURL
+    ? path.resolve(path.dirname(serverEntryPath), sourceMapURL)
+    : `${serverEntryPath}.map`;
   let sourceMap = '';
   try {
-    sourceMap = readFileSync(path.resolve(root, sourceMapFilename), 'utf8');
+    sourceMap = readFileSync(sourceMapPath, 'utf8');
   } catch {
     // source map files aren't required, safe to swallow this error
   }
