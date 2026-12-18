@@ -1,10 +1,13 @@
 // eslint-disable-next-line no-restricted-imports
-import type { FormKey, InternalUIClient } from '@devvit/public-api';
+import { Devvit, type FormKey, type InternalUIClient } from '@devvit/public-api';
+import { ScheduledActionManager } from '@devvit/protos/types/devvit/plugin/scheduler/scheduler.js';
+import { scheduler } from '@devvit/scheduler';
 import type { JsonObject, UiResponse } from '@devvit/shared';
 
 import {
   assertSettingsValidationResponse,
   assertUiResponse,
+  configureScheduler,
   formKeyMap,
   handleUiResponse,
 } from './blocks.template.js';
@@ -346,4 +349,61 @@ describe('assertSettingsValidationResponse()', () => {
         );
     });
   }
+});
+
+describe('configureScheduler()', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  test('registers AppUpgrade trigger to cancel previously scheduled cron jobs when all cron fields are removed', async () => {
+    const triggers: Array<{ events?: string[]; onEvent: () => Promise<void> }> = [];
+    vi.spyOn(Devvit, 'addSchedulerJob').mockImplementation(() => {});
+    vi.spyOn(Devvit, 'addTrigger').mockImplementation((def) => {
+      triggers.push(def as unknown as { events?: string[]; onEvent: () => Promise<void> });
+      return Devvit;
+    });
+
+    const listJobsSpy = vi.spyOn(scheduler, 'listJobs').mockResolvedValue([
+      { id: 'cron-1', name: 'old-cron', cron: '* * * * *', data: undefined },
+      { id: 'one-off-1', name: 'one-off', runAt: new Date(), data: undefined },
+    ]);
+    const cancelJobSpy = vi.spyOn(scheduler, 'cancelJob').mockResolvedValue();
+
+    configureScheduler({
+      tasks: {
+        'one-off': { endpoint: '/internal/scheduler/one-off' },
+      },
+    });
+
+    expect(triggers).toHaveLength(1);
+    expect(triggers[0].events).toEqual(['AppUpgrade']);
+
+    await triggers[0].onEvent();
+
+    expect(listJobsSpy).toHaveBeenCalledWith([
+      ScheduledActionManager.DEVVIT_JSON,
+      ScheduledActionManager.MANAGER_UNSPECIFIED,
+    ]);
+    expect(cancelJobSpy).toHaveBeenCalledTimes(1);
+    expect(cancelJobSpy).toHaveBeenCalledWith('cron-1');
+  });
+
+  test('registers AppInstall and AppUpgrade triggers when cron tasks are configured', () => {
+    const triggers: Array<{ events?: string[] }> = [];
+    vi.spyOn(Devvit, 'addSchedulerJob').mockImplementation(() => {});
+    vi.spyOn(Devvit, 'addTrigger').mockImplementation((def) => {
+      triggers.push(def as unknown as { events?: string[] });
+      return Devvit;
+    });
+
+    configureScheduler({
+      tasks: {
+        nightly: { endpoint: '/internal/scheduler/nightly', cron: '0 0 * * *' },
+      },
+    });
+
+    expect(triggers).toHaveLength(1);
+    expect(triggers[0].events).toEqual(['AppInstall', 'AppUpgrade']);
+  });
 });
