@@ -111,6 +111,71 @@ describe('realtime', () => {
       expect(mockOnMessage).toHaveBeenCalledWith(testMessage);
     });
 
+    it('should not route suffix-matching channels to another subscription or mutate event.channel', async () => {
+      const roomOnMessage = vi.fn();
+      const lobbyRoomOnMessage = vi.fn();
+
+      // Register the shorter suffix channel first so it runs before `lobby_room`.
+      await connectRealtime({
+        channel: 'room',
+        onMessage: roomOnMessage,
+      });
+      await connectRealtime({
+        channel: 'lobby_room',
+        onMessage: lobbyRoomOnMessage,
+      });
+
+      const payload = { move: 'jump' };
+      const event = {
+        channel: 'useChannel:lobby_room',
+        data: { msg: payload },
+      };
+      dispatchEvent(
+        new MessageEvent<WebViewMessageEvent_MessageData>('message', {
+          data: {
+            type: 'devvit-message',
+            data: {
+              id: 'id',
+              realtimeEvent: { event },
+            },
+          },
+        })
+      );
+
+      expect(roomOnMessage).not.toHaveBeenCalled();
+      expect(lobbyRoomOnMessage).toHaveBeenCalledTimes(1);
+      expect(lobbyRoomOnMessage).toHaveBeenCalledWith(payload);
+      expect(event.channel).toBe('useChannel:lobby_room');
+    });
+
+    it('should deliver messages for an exact un-namespaced channel match', async () => {
+      const roomOnMessage = vi.fn();
+
+      await connectRealtime({
+        channel: 'room',
+        onMessage: roomOnMessage,
+      });
+
+      dispatchEvent(
+        new MessageEvent<WebViewMessageEvent_MessageData>('message', {
+          data: {
+            type: 'devvit-message',
+            data: {
+              id: 'id',
+              realtimeEvent: {
+                event: {
+                  channel: 'room',
+                  data: { msg: { ok: true } },
+                },
+              },
+            },
+          },
+        })
+      );
+
+      expect(roomOnMessage).toHaveBeenCalledWith({ ok: true });
+    });
+
     test('throws an error for an invalid channel', () => {
       const mockOnMessage = vi.fn();
 
