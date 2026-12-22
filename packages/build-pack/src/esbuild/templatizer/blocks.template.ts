@@ -301,7 +301,8 @@ export function handleUiResponse(ui: UIClient, uiResponse: UiResponse): void {
   }
 }
 
-function configureScheduler(schedulerConfig: Readonly<AppSchedulerConfig>): void {
+/** @internal */
+export function configureScheduler(schedulerConfig: Readonly<AppSchedulerConfig>): void {
   Devvit._initScheduler();
   const cronTasks: AppSchedulerConfig['tasks'] = {};
   for (const [name, task] of Object.entries(schedulerConfig.tasks)) {
@@ -323,68 +324,71 @@ function configureScheduler(schedulerConfig: Readonly<AppSchedulerConfig>): void
     }
   }
 
-  // If provided, schedule any cron tasks the user asked for on install/upgrade, being careful to
-  // un-schedule any previously scheduled instances of these tasks
-  if (Object.keys(cronTasks).length > 0) {
-    Devvit.addTrigger({
-      events: ['AppInstall', 'AppUpgrade'],
-      onEvent: async () => {
-        // Get all jobs that are managed by DEVVIT_JSON, as well as legacy actions without a specified manager
-        const existingJobs = await scheduler.listJobs([
-          ScheduledActionManager.DEVVIT_JSON,
-          ScheduledActionManager.MANAGER_UNSPECIFIED,
-        ]);
-        // Filter down to just cron jobs
-        const jobsToCancel = existingJobs.filter((job) => {
-          // Only cancel cron jobs
-          return 'cron' in job;
-        });
-        // If there are no jobs to schedule and no jobs scheduled, return early
-        if (jobsToCancel.length === 0 && Object.keys(cronTasks).length === 0) {
-          return;
-        }
-        // Get the raw scheduler plugin because we need to schedule apps with a manager other than USER
-        const schedulerPlugin = getDevvitConfig().use<Scheduler>(SchedulerDefinition);
+  // Schedule any configured cron tasks on install/upgrade, and always run on upgrade so
+  // previously scheduled DEVVIT_JSON cron jobs are cancelled when all cron entries are removed.
+  const hasCronTasks = Object.keys(cronTasks).length > 0;
+  Devvit.addTrigger({
+    events: hasCronTasks ? ['AppInstall', 'AppUpgrade'] : ['AppUpgrade'],
+    onEvent: async () => {
+      // Get all jobs that are managed by DEVVIT_JSON, as well as legacy actions without a specified manager
+      const existingJobs = await scheduler.listJobs([
+        ScheduledActionManager.DEVVIT_JSON,
+        ScheduledActionManager.MANAGER_UNSPECIFIED,
+      ]);
+      // Filter down to just cron jobs
+      const jobsToCancel = existingJobs.filter((job) => {
+        // Only cancel cron jobs
+        return 'cron' in job;
+      });
+      // If there are no jobs to schedule and no jobs scheduled, return early
+      if (jobsToCancel.length === 0 && !hasCronTasks) {
+        return;
+      }
 
-        // Cancel everything we need to
-        await Promise.all(jobsToCancel.map((job) => scheduler.cancelJob(job.id)));
-        // Schedule all the cron tasks we were given in the config
-        await Promise.all(
-          Object.entries(cronTasks).map(async ([name, task]) => {
-            const logger = getDevvitConfig().use<Logger>(LoggerDefinition);
+      // Cancel everything we need to
+      await Promise.all(jobsToCancel.map((job) => scheduler.cancelJob(job.id)));
+      if (!hasCronTasks) {
+        return;
+      }
 
-            try {
-              await schedulerPlugin.Schedule(
-                {
-                  action: {
-                    type: name,
-                    ...(task.data ? { data: task.data } : {}),
-                  },
-                  cron: task.cron!,
-                  manager: ScheduledActionManager.DEVVIT_JSON,
+      // Get the raw scheduler plugin because we need to schedule apps with a manager other than USER
+      const schedulerPlugin = getDevvitConfig().use<Scheduler>(SchedulerDefinition);
+      // Schedule all the cron tasks we were given in the config
+      await Promise.all(
+        Object.entries(cronTasks).map(async ([name, task]) => {
+          const logger = getDevvitConfig().use<Logger>(LoggerDefinition);
+
+          try {
+            await schedulerPlugin.Schedule(
+              {
+                action: {
+                  type: name,
+                  ...(task.data ? { data: task.data } : {}),
                 },
-                context.metadata
-              );
-            } catch (error) {
-              await logger.Log(
-                {
-                  message: `Failed to schedule ${name}: ${StringUtil.caughtToString(error, 'message')}`,
-                  severity: Severity.ERROR,
-                  tags: [],
-                },
-                context.metadata
-              );
-              throw error;
-            }
-            await logger.Log(
-              { message: `Cron task '${name}' scheduled.`, severity: Severity.VERBOSE, tags: [] },
+                cron: task.cron!,
+                manager: ScheduledActionManager.DEVVIT_JSON,
+              },
               context.metadata
             );
-          })
-        );
-      },
-    });
-  }
+          } catch (error) {
+            await logger.Log(
+              {
+                message: `Failed to schedule ${name}: ${StringUtil.caughtToString(error, 'message')}`,
+                severity: Severity.ERROR,
+                tags: [],
+              },
+              context.metadata
+            );
+            throw error;
+          }
+          await logger.Log(
+            { message: `Cron task '${name}' scheduled.`, severity: Severity.VERBOSE, tags: [] },
+            context.metadata
+          );
+        })
+      );
+    },
+  });
 }
 
 function configureSettings(settings: Readonly<AppConfig['settings']>): void {

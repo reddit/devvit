@@ -210,6 +210,12 @@ export function createDependencySpec(
     if (config.triggers.onPostUpdate != null) provide(spec, OnPostUpdateDefinition);
   }
 
+  // `blocks.template.ts` also cancels previously scheduled DEVVIT_JSON cron jobs on upgrade
+  // even when all `cron` entries have been removed from `config.scheduler.tasks`.
+  if (config.scheduler) {
+    provide(spec, OnAppUpgradeDefinition);
+  }
+
   if (config.settings) {
     use(spec, SettingsDefinition);
     if (config.settings.global) {
