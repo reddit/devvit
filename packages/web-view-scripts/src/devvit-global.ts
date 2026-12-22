@@ -129,7 +129,7 @@ export function contextFromRequestContext(
     commentId: undefined,
     loid:
       reqCtx.user?.devvitLoid ?? (reqCtx.user as { devvit_loid?: string } | undefined)?.devvit_loid,
-    postAuthorId: reqCtx.post ? T2(reqCtx.post.author) : undefined,
+    postAuthorId: reqCtx.post?.author ? T2(reqCtx.post.author) : undefined,
     postData: postData?.developerData,
     postId: reqCtx.post ? T3(reqCtx.post.id) : undefined,
     snoovatar: reqCtx.user?.snoovatar,
